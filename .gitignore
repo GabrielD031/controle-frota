@@ -1,6 +1,26 @@
 # Banco de dados local: contém os dados da frota, não vai para o GitHub
 frota.db
+*.db
+*.sqlite3
 
 # Arquivos temporários do Python
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+
+# Ambientes virtuais
+.venv/
+venv/
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+
+# Configurações locais de editor e de sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
