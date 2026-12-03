@@ -1,0 +1,6 @@
+# Banco de dados local: contém os dados da frota, não vai para o GitHub
+frota.db
+
+# Arquivos temporários do Python
+__pycache__/
+*.pyc
