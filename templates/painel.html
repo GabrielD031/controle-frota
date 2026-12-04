@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pilula %}
+{% block conteudo %}
+<h1>Painel da frota</h1>
+
+<section class="resumo" aria-label="Resumo">
+  <div class="cartao-num vencido"><strong>{{ painel.contagem['VENCIDO'] }}</strong><span>com item vencido</span></div>
+  <div class="cartao-num atencao"><strong>{{ painel.contagem['ATENÇÃO'] }}</strong><span>precisam de atenção</span></div>
+  <div class="cartao-num ok"><strong>{{ painel.contagem['EM DIA'] }}</strong><span>em dia</span></div>
+</section>
+
+{% if not painel.veiculos %}
+  <p class="vazio">Nenhum veículo ainda. <a href="{{ url_for('novo_veiculo') }}">Cadastre o primeiro</a>.</p>
+{% else %}
+<h2>Veículos</h2>
+<div class="grade">
+  {% for v in painel.veiculos %}
+  <a class="cartao veiculo borda-{{ {'EM DIA':'ok','ATENÇÃO':'atencao','VENCIDO':'vencido'}[v.status] }}" href="{{ url_for('detalhe', veiculo_id=v.id) }}">
+    <div class="linha"><strong class="placa">{{ v.placa }}</strong>{{ pilula(v.status) }}</div>
+    <div>{{ v.marca }} {{ v.modelo }}{% if v.ano %} · {{ v.ano }}{% endif %}</div>
+    <div class="suave">{{ v.km_atual|milhar }} km</div>
+  </a>
+  {% endfor %}
+</div>
+
+<h2>Alertas ({{ painel.total_alertas }})</h2>
+{% if painel.alertas %}
+<ul class="alertas">
+  {% for a in painel.alertas %}
+  <li>
+    {{ pilula(a.status) }}
+    <a href="{{ url_for('detalhe', veiculo_id=a.veiculo_id) }}"><strong>{{ a.placa }}</strong></a>
+    <span>{{ a.item }}</span>
+    <span class="suave">{{ a.texto }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+  <p class="vazio">Tudo em dia. 🎉</p>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pilula, barra %}
+{% block titulo %}{{ v.placa }}{% endblock %}
+{% block conteudo %}
+<p><a href="{{ url_for('painel') }}">← Painel</a></p>
+<div class="linha">
+  <h1>{{ v.placa }} <small>{{ v.marca }} {{ v.modelo }}{% if v.ano %} · {{ v.ano }}{% endif %}</small></h1>
+  {{ pilula(v.status) }}
+</div>
+{% include "_erros.html" %}
+
+<section class="cartao">
+  <dl class="dados">
+    <div><dt>Chassi</dt><dd>{{ v.chassi }}</dd></div>
+    <div><dt>Renavam</dt><dd>{{ v.renavam }}</dd></div>
+    <div><dt>Comprado em</dt><dd>{{ v.data_compra|data_br }} com {{ v.km_compra|milhar }} km</dd></div>
+    <div><dt>Km atual</dt><dd><strong>{{ v.km_atual|milhar }} km</strong></dd></div>
+  </dl>
+  <form method="post" action="{{ url_for('atualizar_km', veiculo_id=v.id) }}" class="em-linha">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Novo km <input name="km_novo" inputmode="numeric" required placeholder="{{ v.km_atual }}"></label>
+    <button class="botao" type="submit">Atualizar km</button>
+  </form>
+</section>
+
+<h2>Documentos</h2>
+<div class="cartao">
+  {% if v.documentos %}
+  <ul class="lista">
+    {% for d in v.documentos %}
+    <li>{{ pilula(d.status) }} <strong>{{ d.tipo }}</strong>
+      <span>{{ d.vencimento|data_br }}</span> <span class="suave">{{ d.texto }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="vazio">Nenhum documento cadastrado.</p>{% endif %}
+  <form method="post" action="{{ url_for('salvar_documento', veiculo_id=v.id) }}" class="em-linha">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Documento
+      <select name="tipo">{% for t in TIPOS_DOCUMENTO %}<option>{{ t }}</option>{% endfor %}</select></label>
+    <label>Novo vencimento <input type="date" name="vencimento" required></label>
+    <button class="botao" type="submit">Salvar</button>
+  </form>
+</div>
+
+<h2>Planos de manutenção</h2>
+<div class="grade">
+  {% for p in v.planos %}
+  <article class="cartao">
+    <div class="linha"><strong>{{ p.descricao }}</strong>{{ pilula(p.status) }}</div>
+    <p class="suave">{{ p.regra }} · contando desde a {{ p.origem }}</p>
+    {% if p.progresso_km is not none %}
+      <div class="rotulo-barra"><span>Km</span><span>{{ p.km_previsto|milhar }} km</span></div>
+      {{ barra(p.progresso_km, p.status_km, 'Progresso em km: ' ~ p.descricao) }}
+    {% endif %}
+    {% if p.progresso_dias is not none %}
+      <div class="rotulo-barra"><span>Tempo</span><span>{{ p.data_prevista|data_br }}</span></div>
+      {{ barra(p.progresso_dias, p.status_dias, 'Progresso no tempo: ' ~ p.descricao) }}
+    {% endif %}
+    <p>{{ p.texto }}</p>
+  </article>
+  {% else %}<p class="vazio">Nenhum plano cadastrado.</p>{% endfor %}
+</div>
+
+<h2>Registrar revisão</h2>
+<form method="post" action="{{ url_for('registrar_revisao', veiculo_id=v.id) }}" class="formulario cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <fieldset>
+    <legend>Planos cumpridos nesta revisão <small>(nenhum = revisão avulsa)</small></legend>
+    {% for p in v.planos %}
+    <label class="marcar"><input type="checkbox" name="planos" value="{{ p.id }}"
+      {% if p.id|string in form.getlist('planos') %}checked{% endif %}> <span>{{ p.descricao }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <label>Data <input type="date" name="data" value="{{ form.get('data', hoje.isoformat()) }}" required></label>
+  <label>Km <input name="km" value="{{ form.get('km', v.km_atual) }}" inputmode="numeric" required></label>
+  <label>Local <input name="local" value="{{ form.get('local','') }}" required maxlength="80"></label>
+  <label>Custo (R$) <input name="custo" value="{{ form.get('custo','') }}" inputmode="decimal" placeholder="0,00"></label>
+  <label>Observação <input name="observacao" value="{{ form.get('observacao','') }}" maxlength="200"></label>
+  <button class="botao" type="submit">Registrar revisão</button>
+</form>
+
+<h2>Histórico</h2>
+<div class="cartao tabela-rolavel">
+  {% if v.revisoes %}
+  <table>
+    <thead><tr><th>Data</th><th>Km</th><th>O que foi feito</th><th>Local</th><th class="num">Custo</th></tr></thead>
+    <tbody>
+    {% for r in v.revisoes %}
+      <tr><td>{{ r.data|data_br }}</td><td>{{ r.km|milhar }}</td><td>{{ r.plano or 'Avulsa' }}</td><td>{{ r.local }}</td><td class="num">{{ r.custo|reais }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="vazio">Nenhuma revisão registrada.</p>{% endif %}
+</div>
+{% endblock %}

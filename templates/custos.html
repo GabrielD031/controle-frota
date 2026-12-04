@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Custos{% endblock %}
+{% block conteudo %}
+<h1>Custos de manutenção</h1>
+<p class="suave">Total geral: <strong>{{ r.total_geral|reais }}</strong></p>
+
+<h2>Por veículo</h2>
+<div class="cartao tabela-rolavel">
+  <table>
+    <thead><tr><th>Placa</th><th>Veículo</th><th class="num">Idas</th><th class="num">Total</th><th class="num">R$/km</th><th>Comparação</th></tr></thead>
+    <tbody>
+    {% for v in r.veiculos %}
+      <tr>
+        <td><a href="{{ url_for('detalhe', veiculo_id=v.id) }}">{{ v.placa }}</a></td>
+        <td>{{ v.modelo }}</td><td class="num">{{ v.idas }}</td>
+        <td class="num">{{ v.total|reais }}</td>
+        <td class="num">{{ ("%.2f"|format(v.por_km)).replace(".", ",") if v.por_km else "-" }}</td>
+        <td><div class="barra-custo" aria-hidden="true"><div style="width: {{ v.percentual }}%"></div></div></td>
+      </tr>
+    {% else %}<tr><td colspan="6" class="vazio">Nenhum veículo.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>Por mês</h2>
+<div class="cartao tabela-rolavel">
+  {% if r.meses %}
+  <table>
+    <thead><tr><th>Mês</th><th class="num">Total</th></tr></thead>
+    <tbody>{% for m in r.meses %}<tr><td>{{ m.mes }}</td><td class="num">{{ m.total|reais }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="vazio">Nenhuma revisão registrada.</p>{% endif %}
+</div>
+{% endblock %}

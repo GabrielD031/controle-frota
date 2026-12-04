@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}Novo veículo{% endblock %}
+{% block conteudo %}
+<h1>Novo veículo</h1>
+{% include "_erros.html" %}
+<form method="post" class="formulario">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+
+  <fieldset>
+    <legend>Identificação</legend>
+    <label>Placa <input name="placa" value="{{ form.get('placa','') }}" placeholder="ABC1D23" required maxlength="8" autocomplete="off"></label>
+    <label>Chassi <input name="chassi" value="{{ form.get('chassi','') }}" placeholder="17 caracteres" required maxlength="20" autocomplete="off"></label>
+    <label>Renavam <input name="renavam" value="{{ form.get('renavam','') }}" required maxlength="14" inputmode="numeric" autocomplete="off"></label>
+    <label>Marca <input name="marca" value="{{ form.get('marca','') }}" required maxlength="40"></label>
+    <label>Modelo <input name="modelo" value="{{ form.get('modelo','') }}" required maxlength="40"></label>
+    <label>Ano <input name="ano" value="{{ form.get('ano','') }}" inputmode="numeric" maxlength="4"></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Compra e quilometragem</legend>
+    <label>Data da compra <input type="date" name="data_compra" value="{{ form.get('data_compra','') }}" required></label>
+    <label>Km na compra <input name="km_compra" value="{{ form.get('km_compra','') }}" required inputmode="numeric"></label>
+    <label>Km atual <small>(vazio = igual ao da compra)</small> <input name="km_atual" value="{{ form.get('km_atual','') }}" inputmode="numeric"></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Vencimento dos documentos <small>(deixe vazio o que não tiver)</small></legend>
+    {% for tipo in TIPOS_DOCUMENTO %}
+    <label>{{ tipo }} <input type="date" name="doc_{{ loop.index0 }}" value="{{ form.get('doc_' ~ loop.index0, '') }}"></label>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Planos de manutenção</legend>
+    {% for descricao, meses, km in PLANOS_SUGERIDOS %}
+    <label class="marcar">
+      <input type="checkbox" name="plano_{{ loop.index0 }}" value="1" {% if not form or form.get('plano_' ~ loop.index0) %}checked{% endif %}>
+      <span>{{ descricao }} <small>— a cada {% if meses %}{{ meses }} meses{% endif %}{% if meses and km %} ou {% endif %}{% if km %}{{ km|milhar }} km{% endif %}</small></span>
+    </label>
+    {% endfor %}
+    <p class="suave">Valores de partida: confira o manual do seu veículo.</p>
+    <details {% if form.get('extra_descricao') %}open{% endif %}>
+      <summary>Adicionar plano próprio</summary>
+      <label>Descrição <input name="extra_descricao" value="{{ form.get('extra_descricao','') }}" maxlength="80"></label>
+      <label>A cada quantos meses <input name="extra_meses" value="{{ form.get('extra_meses','') }}" inputmode="numeric"></label>
+      <label>A cada quantos km <input name="extra_km" value="{{ form.get('extra_km','') }}" inputmode="numeric"></label>
+    </details>
+  </fieldset>
+
+  <button class="botao" type="submit">Cadastrar veículo</button>
+  <a href="{{ url_for('painel') }}">Cancelar</a>
+</form>
+{% endblock %}

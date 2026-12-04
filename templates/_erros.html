@@ -1,0 +1,6 @@
+{% if erros %}
+<div class="aviso aviso-erro" role="alert">
+  <strong>Não foi possível salvar:</strong>
+  <ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}

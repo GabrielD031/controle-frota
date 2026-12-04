@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Painel{% endblock %} · Controle de frota</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="{{ url_for('painel') }}">🚚 Controle de frota</a>
+    <nav class="menu"><a href="{{ url_for('custos') }}">Custos</a> <a class="botao" href="{{ url_for('novo_veiculo') }}">+ Novo veículo</a></nav>
+  </header>
+  <main>
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% for categoria, texto in mensagens %}<p class="aviso aviso-{{ categoria }}" role="status">{{ texto }}</p>{% endfor %}
+    {% endwith %}
+    {% block conteudo %}{% endblock %}
+  </main>
+  <footer class="rodape">Dados só neste computador · hoje é {{ hoje.strftime('%d/%m/%Y') }}</footer>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{# Etiqueta de status: usa TEXTO + ícone além da cor (quem não distingue cores também lê) #}
+{% macro pilula(status) -%}
+  {% set classe = {'EM DIA': 'ok', 'ATENÇÃO': 'atencao', 'VENCIDO': 'vencido'}[status] %}
+  {% set icone = {'EM DIA': '✔', 'ATENÇÃO': '!', 'VENCIDO': '✖'}[status] %}
+  <span class="pilula {{ classe }}"><span aria-hidden="true">{{ icone }}</span> {{ status }}</span>
+{%- endmacro %}
+
+{# Barra de progresso: quanto do intervalo já foi gasto #}
+{% macro barra(percentual, status, rotulo) -%}
+  {% set classe = {'EM DIA': 'ok', 'ATENÇÃO': 'atencao', 'VENCIDO': 'vencido'}[status] %}
+  <div class="barra" role="progressbar" aria-label="{{ rotulo }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ percentual }}">
+    <div class="barra-cheia {{ classe }}" style="width: {{ percentual }}%"></div>
+  </div>
+{%- endmacro %}
