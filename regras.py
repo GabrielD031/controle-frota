@@ -56,11 +56,37 @@ def normalizar_renavam(texto):
 
 
 def ler_data(texto):
-    """Converte 'DD/MM/AAAA' em um objeto date."""
+    """Converte 'DD/MM/AAAA' (ou 'AAAA-MM-DD', que é o que o campo de data do
+    navegador envia) em um objeto date."""
+    texto = (texto or "").strip()
+    for formato in ("%d/%m/%Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(texto, formato).date()
+        except ValueError:
+            continue
+    raise ValueError("Data inválida. Use DD/MM/AAAA, por exemplo 25/12/2026.")
+
+
+def ler_inteiro(texto, campo, minimo=0):
+    """Lê um número inteiro, aceitando '45.000'. Erro com o nome do campo."""
+    limpo = (texto or "").strip().replace(".", "").replace(" ", "")
+    if not limpo.isdigit() or int(limpo) < minimo:
+        raise ValueError(f"{campo}: informe um número inteiro (a partir de {minimo}).")
+    return int(limpo)
+
+
+def ler_reais(texto, campo):
+    """Lê um valor em reais: '1.234,50', '85,5' ou '85.5'. Não aceita negativo."""
+    limpo = (texto or "").strip().replace("R$", "").replace(" ", "")
+    if "," in limpo:                       # formato brasileiro: ponto = milhar
+        limpo = limpo.replace(".", "").replace(",", ".")
     try:
-        return datetime.strptime(texto.strip(), "%d/%m/%Y").date()
+        valor = float(limpo or "0")
     except ValueError:
-        raise ValueError("Data inválida. Use DD/MM/AAAA, por exemplo 25/12/2026.")
+        raise ValueError(f"{campo}: valor inválido. Exemplo: 1.234,50")
+    if valor < 0 or valor != valor or valor == float("inf"):
+        raise ValueError(f"{campo}: valor inválido. Exemplo: 1.234,50")
+    return round(valor, 2)
 
 
 def formatar_data(iso):
@@ -126,7 +152,7 @@ def avaliar_plano(plano, veiculo, ultima_revisao, hoje):
         origem = "compra"
 
     resultado = {
-        "origem": origem,
+        "origem": origem, "data_base": data_base, "km_base": km_base,
         "data_prevista": None, "dias_restantes": None,
         "km_previsto": None, "km_restantes": None,
     }

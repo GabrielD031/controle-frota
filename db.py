@@ -77,6 +77,36 @@ def inserir_veiculo(conexao, v):
     return cursor.lastrowid
 
 
+def cadastrar_veiculo(conexao, v, documentos, planos):
+    """Veículo + documentos + planos em UMA transação: se algo falhar, nada fica pela metade.
+
+    documentos: lista de (tipo, vencimento_iso).
+    planos: lista de (descricao, meses, km).
+    """
+    with conexao:
+        cursor = conexao.execute(
+            """INSERT INTO veiculos
+               (placa, chassi, renavam, marca, modelo, ano, data_compra, km_compra, km_atual)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (v["placa"], v["chassi"], v["renavam"], v["marca"], v["modelo"],
+             v["ano"], v["data_compra"], v["km_compra"], v.get("km_atual", v["km_compra"])),
+        )
+        veiculo_id = cursor.lastrowid
+        for tipo, vencimento in documentos:
+            conexao.execute(
+                "INSERT INTO documentos (veiculo_id, tipo, vencimento) VALUES (?, ?, ?)",
+                (veiculo_id, tipo, vencimento))
+        for descricao, meses, km in planos:
+            conexao.execute(
+                """INSERT INTO planos (veiculo_id, descricao, intervalo_meses, intervalo_km)
+                   VALUES (?, ?, ?, ?)""", (veiculo_id, descricao, meses, km))
+    return veiculo_id
+
+
+def buscar_veiculo_por_id(conexao, veiculo_id):
+    return conexao.execute("SELECT * FROM veiculos WHERE id = ?", (veiculo_id,)).fetchone()
+
+
 def buscar_veiculo_por_placa(conexao, placa):
     return conexao.execute("SELECT * FROM veiculos WHERE placa = ?", (placa,)).fetchone()
 
@@ -170,4 +200,31 @@ def listar_revisoes(conexao, veiculo_id, limite=5):
            WHERE r.veiculo_id = ?
            ORDER BY r.data DESC, r.id DESC LIMIT ?""",
         (veiculo_id, limite),
+    ).fetchall()
+
+
+# --------------------------------------------------------------- relatórios
+def custos_por_veiculo(conexao):
+    """Total gasto e nº de idas à oficina por veículo (GROUP BY).
+
+    LEFT JOIN: veículo sem nenhuma revisão também aparece (com total 0).
+    COALESCE troca o NULL (que o SUM devolve quando não há linhas) por 0.
+    Uma "ida" = mesma data, km e local; uma ida com 3 planos tem 3 linhas.
+    """
+    return conexao.execute(
+        """SELECT v.id, v.placa, v.marca, v.modelo, v.km_compra, v.km_atual,
+                  COUNT(DISTINCT r.data || '|' || r.km || '|' || r.local) AS idas,
+                  COALESCE(SUM(r.custo), 0) AS total
+           FROM veiculos v LEFT JOIN revisoes r ON r.veiculo_id = v.id
+           WHERE v.ativo = 1
+           GROUP BY v.id
+           ORDER BY total DESC, v.placa"""
+    ).fetchall()
+
+
+def custos_por_mes(conexao):
+    """Total gasto em cada mês (strftime corta a data 'AAAA-MM-DD' em 'AAAA-MM')."""
+    return conexao.execute(
+        """SELECT strftime('%Y-%m', data) AS mes, SUM(custo) AS total
+           FROM revisoes GROUP BY mes ORDER BY mes"""
     ).fetchall()
