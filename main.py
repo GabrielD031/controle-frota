@@ -225,12 +225,12 @@ def acao_revisao(conexao, hoje):
     custo = pedir("Custo total em R$", valor_em_reais, padrao=0.0)
     obs = pedir("Observações (Enter para pular)", padrao="")
 
-    alvos = [p["id"] for p in escolhidos] or [None]
-    for plano_id in alvos:
-        db.inserir_revisao(conexao, veiculo["id"], plano_id, data.isoformat(), km, local,
-                           custo if plano_id == alvos[0] else 0.0, obs)
-    if km > veiculo["km_atual"]:
-        db.atualizar_km(conexao, veiculo["id"], km)
+    try:
+        db.registrar_revisao(conexao, veiculo["id"], [p["id"] for p in escolhidos],
+                             data.isoformat(), km, local, custo, obs)
+    except sqlite3.Error as erro:
+        print(f"\n  Não foi possível registrar: {erro}. Nada foi salvo.")
+        return
     print("\nRevisão registrada.")
 
 

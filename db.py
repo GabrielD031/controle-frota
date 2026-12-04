@@ -134,6 +134,27 @@ def inserir_revisao(conexao, veiculo_id, plano_id, data_iso, km, local, custo, o
         )
 
 
+def registrar_revisao(conexao, veiculo_id, planos_ids, data_iso, km, local, custo, observacao):
+    """Registra a revisão e atualiza o km do veículo em UMA transação: tudo ou nada.
+
+    planos_ids: os planos cumpridos nesta revisão (lista vazia = revisão avulsa).
+    O custo é gravado só na primeira linha, para não ser somado duas vezes.
+    """
+    alvos = list(planos_ids) or [None]
+    with conexao:  # um único 'with': se qualquer passo falhar, NADA é salvo
+        for posicao, plano_id in enumerate(alvos):
+            conexao.execute(
+                """INSERT INTO revisoes (veiculo_id, plano_id, data, km, local, custo, observacao)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (veiculo_id, plano_id, data_iso, km, local,
+                 custo if posicao == 0 else 0.0, observacao),
+            )
+        # MAX(a, b) devolve o maior dos dois: o km do veículo só sobe, nunca desce
+        conexao.execute(
+            "UPDATE veiculos SET km_atual = MAX(km_atual, ?) WHERE id = ?", (km, veiculo_id)
+        )
+
+
 def ultima_revisao_do_plano(conexao, plano_id):
     return conexao.execute(
         "SELECT * FROM revisoes WHERE plano_id = ? ORDER BY data DESC, id DESC LIMIT 1",
